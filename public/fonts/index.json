@@ -1,0 +1,198 @@
+[
+ {
+  "id": "inter",
+  "name": "Inter",
+  "desc": "Clean modern sans",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "inter-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "inter-bold.json"
+   }
+  ],
+  "license": "OFL"
+ },
+ {
+  "id": "poppins",
+  "name": "Poppins",
+  "desc": "Round geometric sans",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "poppins-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "poppins-bold.json"
+   }
+  ],
+  "license": "OFL"
+ },
+ {
+  "id": "heros",
+  "name": "Heros",
+  "desc": "Classic sans",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "heros-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "heros-bold.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "adventor",
+  "name": "Adventor",
+  "desc": "Geometric sans",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "adventor-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "adventor-bold.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "dejavusans",
+  "name": "DejaVu Sans",
+  "desc": "Sturdy sans",
+  "styles": [
+   {
+    "style": "Bold",
+    "file": "dejavusans-bold.json"
+   }
+  ],
+  "license": "DejaVu"
+ },
+ {
+  "id": "lora",
+  "name": "Lora",
+  "desc": "Elegant serif",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "lora-regular.json"
+   },
+   {
+    "style": "Italic",
+    "file": "lora-italic.json"
+   }
+  ],
+  "license": "OFL"
+ },
+ {
+  "id": "pagella",
+  "name": "Pagella",
+  "desc": "Book serif",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "pagella-regular.json"
+   },
+   {
+    "style": "Italic",
+    "file": "pagella-italic.json"
+   },
+   {
+    "style": "Bold",
+    "file": "pagella-bold.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "termes",
+  "name": "Termes",
+  "desc": "Newspaper serif",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "termes-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "termes-bold.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "schola",
+  "name": "Schola",
+  "desc": "Friendly serif",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "schola-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "schola-bold.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "bonum",
+  "name": "Bonum",
+  "desc": "Chunky serif for signs",
+  "styles": [
+   {
+    "style": "Bold",
+    "file": "bonum-bold.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "dejavuserif",
+  "name": "DejaVu Serif",
+  "desc": "Sturdy serif",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "dejavuserif-regular.json"
+   }
+  ],
+  "license": "DejaVu"
+ },
+ {
+  "id": "chorus",
+  "name": "Chorus",
+  "desc": "Calligraphic script",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "chorus-regular.json"
+   }
+  ],
+  "license": "GUST"
+ },
+ {
+  "id": "cursor",
+  "name": "Cursor",
+  "desc": "Typewriter",
+  "styles": [
+   {
+    "style": "Regular",
+    "file": "cursor-regular.json"
+   },
+   {
+    "style": "Bold",
+    "file": "cursor-bold.json"
+   }
+  ],
+  "license": "GUST"
+ }
+]

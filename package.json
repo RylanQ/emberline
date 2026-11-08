@@ -1,0 +1,85 @@
+{
+  "name": "emberline",
+  "productName": "Emberline",
+  "version": "0.7.0",
+  "description": "A simple, local laser engraving app for the AlgoLaser Pixi and other GRBL diode lasers.",
+  "author": "Rylan Quadros",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.js",
+  "homepage": "https://github.com/OWNER/emberline",
+  "scripts": {
+    "start": "electron .",
+    "web": "node server/cli.js --open",
+    "sim": "node tools/grbl-sim.js",
+    "check": "node scripts/check-syntax.js",
+    "test": "node --test --test-timeout=60000 \"test/*.test.js\"",
+    "dist": "electron-builder",
+    "dist:mac": "electron-builder --mac",
+    "dist:win": "electron-builder --win"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "io.github.emberline.app",
+    "productName": "Emberline",
+    "copyright": "Copyright © 2026 Rylan Quadros",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "public/**/*",
+      "docs/USER_GUIDE.md",
+      "package.json",
+      "LICENSE",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "mac": {
+      "category": "public.app-category.graphics-design",
+      "target": [
+        { "target": "dmg", "arch": ["arm64", "x64"] },
+        { "target": "zip", "arch": ["arm64", "x64"] }
+      ],
+      "icon": "build/icon.png",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "dmg": {
+      "title": "${productName} ${version}"
+    },
+    "win": {
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-${version}-windows-setup.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-windows-portable.${ext}"
+    },
+    "publish": [
+      { "provider": "github", "releaseType": "draft" }
+    ]
+  }
+}

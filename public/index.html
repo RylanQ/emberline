@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberline</title>
+<link rel="icon" href="/icon-256.png">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"></span>Emberline <span class="version" id="appVersion"></span></div>
+  <div class="conn" id="connPill" title="Machine connection"><span class="dot"></span><span id="connText">Not connected</span><span class="pos" id="connPos"></span></div>
+  <div class="jobbar" id="jobBar" hidden>
+    <div class="progress"><div id="jobProgress"></div></div>
+    <span id="jobText"></span>
+  </div>
+  <div class="spacer"></div>
+  <div class="frame-group">
+    <button class="btn" id="btnFrame" title="Trace the outline of the job">Frame</button>
+    <select id="frameMode" title="How to frame">
+      <option value="off">Laser off</option>
+      <option value="dot">Laser dot</option>
+      <option value="loop">Keep tracing (dot)</option>
+    </select>
+  </div>
+  <button class="btn primary" id="btnStart">Start job</button>
+  <button class="btn" id="btnPause" hidden>Pause</button>
+  <button class="btn danger" id="btnStop" hidden title="Stop immediately (Esc)">Stop</button>
+  <button class="icon-btn" id="btnSettings" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.4h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+</header>
+
+<main class="layout">
+  <aside class="panel left">
+    <nav class="tabs" role="tablist">
+      <button role="tab" class="tab active" data-tab="library">Library</button>
+      <button role="tab" class="tab" data-tab="calibrate">Calibrate</button>
+      <button role="tab" class="tab" data-tab="machine">Machine</button>
+    </nav>
+
+    <section class="tabpane" id="tab-library">
+      <div class="lib-root">
+        <div class="lib-path" id="libPath">No folder chosen</div>
+        <div class="row gap">
+          <button class="btn small" id="btnChooseFolder">Choose folder…</button>
+          <button class="btn small ghost" id="btnRescan" title="Look for new or changed files">Rescan</button>
+        </div>
+        <details class="manual-path"><summary>Type a path instead</summary>
+          <div class="row gap"><input id="libPathInput" placeholder="/Users/you/Laser designs"><button class="btn small" id="btnSetPath">Use</button></div>
+        </details>
+      </div>
+      <div class="lib-filters">
+        <input type="search" id="libSearch" placeholder="Search designs…" autocomplete="off">
+        <div class="chips" id="libTypes">
+          <button class="chip active" data-type="all">All</button>
+          <button class="chip" data-type="svg">SVG</button>
+          <button class="chip" data-type="pdf">PDF/AI</button>
+          <button class="chip" data-type="dxf">DXF</button>
+          <button class="chip" data-type="img">Photos</button>
+          <button class="chip" data-type="fav" title="Favourites">★</button>
+        </div>
+        <select id="libFolder"><option value="">All folders</option></select>
+      </div>
+      <div class="lib-count" id="libCount"></div>
+      <div class="lib-grid" id="libGrid"></div>
+      <button class="btn small ghost wide" id="libMore" hidden>Show more</button>
+    </section>
+
+    <section class="tabpane" id="tab-calibrate" hidden></section>
+
+    <section class="tabpane" id="tab-machine" hidden>
+      <div class="card">
+        <h3>Connection</h3>
+        <div class="seg" id="connType">
+          <button data-v="tcp" class="active">Wi-Fi</button>
+          <button data-v="serial">USB</button>
+        </div>
+        <div id="tcpFields">
+          <label>Pixi IP address<input id="connHost" placeholder="192.168.1.42" inputmode="decimal" autocomplete="off"></label>
+          <label>Port<input id="connPort" value="23" inputmode="numeric"></label>
+          <p class="hint">On the Pixi: connect to Wi-Fi in AlgoOS, note the IP, then Setting → UsbSerial → Telnet → Save.</p>
+        </div>
+        <div id="serialFields" hidden>
+          <label>USB port<div class="row gap"><select id="connSerial"></select><button class="btn small ghost" id="btnRefreshPorts">Refresh</button></div></label>
+          <p class="hint">Plug the Pixi in with its USB-C cable. On a Mac it usually appears as “cu.usbmodem…” or “cu.usbserial…”; on Windows as COM3, COM4 or similar. If the Pixi is set to Telnet, switch it back to UsbSerial for USB.</p>
+        </div>
+        <div class="row gap">
+          <button class="btn primary" id="btnConnect">Connect</button>
+          <button class="btn" id="btnDisconnect" hidden>Disconnect</button>
+        </div>
+      </div>
+
+      <div class="card" id="machineCard">
+        <h3>Machine</h3>
+        <div class="kv"><span>State</span><b id="mState">—</b></div>
+        <div class="kv"><span>Position</span><b id="mPos">—</b></div>
+        <div class="kv"><span>Firmware</span><b id="mFw">—</b></div>
+        <div id="mWarn"></div>
+        <div class="row gap wrap">
+          <button class="btn small" id="btnIdentify">Identify</button>
+          <button class="btn small" id="btnHome">Home</button>
+          <span class="hint" id="homeNote" hidden>Homing is off in ARR mode: jobs start where the laser is pointing.</span>
+          <button class="btn small" id="btnUnlock">Unlock</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Move head</h3>
+        <div class="jog">
+          <div class="jogpad">
+            <span></span><button data-jog="0,1" aria-label="Back">▲</button><span></span>
+            <button data-jog="-1,0" aria-label="Left">◀</button><button data-jog="origin" title="Go to 0,0" aria-label="Go to origin">⌂</button><button data-jog="1,0" aria-label="Right">▶</button>
+            <span></span><button data-jog="0,-1" aria-label="Front">▼</button><span></span>
+          </div>
+          <div class="jogopts">
+            <button class="btn small" id="btnPointer" title="Turn on the laser at its lowest power to see exactly where it's pointing">Laser dot: off</button>
+            <label>Step<select id="jogStep"><option>0.1</option><option>1</option><option selected>10</option><option>50</option></select> mm</label>
+            <label>Speed<select id="jogFeed"><option>500</option><option selected>1500</option><option>3000</option></select> mm/min</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Console</h3>
+        <div class="console" id="console"></div>
+        <form class="row gap" id="consoleForm"><input id="consoleInput" placeholder="GRBL command, e.g. $$" autocomplete="off"><button class="btn small">Send</button></form>
+      </div>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="stage-bar">
+      <button class="btn small" id="btnImport">Import file…</button>
+      <input type="file" id="fileInput" hidden multiple accept=".svg,.pdf,.ai,.dxf,.png,.jpg,.jpeg,.bmp,.webp,.gif,.eps">
+      <button class="btn small" id="btnAddText" title="Add text (T)">Add text</button>
+      <div class="seg small" id="viewMode">
+        <button data-v="design" class="active">Design</button>
+        <button data-v="toolpath">Toolpath</button>
+      </div>
+      <button class="icon-btn small" id="btnUndo" title="Undo (⌘Z)" aria-label="Undo">↶</button>
+      <button class="icon-btn small" id="btnRedo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
+      <div class="spacer"></div>
+      <span class="muted" id="cursorPos"></span>
+      <button class="icon-btn small" id="btnZoomOut" title="Zoom out" aria-label="Zoom out">−</button>
+      <button class="icon-btn small" id="btnZoomFit" title="Fit the bed (double-click the bed)" aria-label="Fit">⤢</button>
+      <button class="icon-btn small" id="btnZoomIn" title="Zoom in" aria-label="Zoom in">+</button>
+    </div>
+    <div class="canvas-wrap" id="canvasWrap">
+      <canvas id="bed"></canvas>
+      <div class="drop-hint" id="dropHint">Drop a design here</div>
+      <div class="empty-hint" id="emptyHint">Pick a design from the Library, add text, or drop a file here</div>
+    </div>
+    <div class="objbar" id="objBar" hidden>
+      <div class="objbar-top">
+        <div class="objname" id="objName"></div>
+        <div class="tools">
+          <button class="btn small ghost" id="objDup" title="Duplicate (⌘D)">Duplicate</button>
+          <button class="btn small ghost" id="objGrid" title="Make rows and columns of copies">Grid copies…</button>
+          <select id="objAlign" title="Align">
+            <option value="">Align…</option>
+            <option value="left">Left edges</option><option value="hcenter">Centres (left–right)</option><option value="right">Right edges</option>
+            <option value="top">Back edges</option><option value="vcenter">Centres (front–back)</option><option value="bottom">Front edges</option>
+            <option value="stock">Centre on material</option><option value="bed">Centre on bed</option>
+          </select>
+          <button class="btn small ghost" id="objRot90" title="Rotate 90°">⟳ 90°</button>
+          <button class="btn small ghost" id="objFlip" title="Mirror left–right">Mirror</button>
+          <button class="btn small ghost" id="objSplit" title="Split a sheet of designs into separate pieces">Break apart</button>
+          <button class="btn small ghost" id="objGroup" title="Join the selected items into one">Group</button>
+          <button class="btn small ghost" id="objKeep" title="Remove everything that isn’t selected">Keep only these</button>
+          <button class="btn small ghost" id="objPack" title="Arrange the selected items neatly on the material">Pack</button>
+          <button class="btn small ghost" id="objOffset" title="Add a cut line around the design">Outline…</button>
+          <button class="btn small ghost" id="objWeld" title="Merge overlapping shapes into one">Weld</button>
+          <button class="btn small ghost danger-text" id="objDelete" title="Remove (Delete)">Remove</button>
+        </div>
+      </div>
+      <div class="objbar-fields">
+        <label>X<input type="number" step="0.1" id="objX"></label>
+        <label>Y<input type="number" step="0.1" id="objY"></label>
+        <label>W<input type="number" step="0.1" min="0.1" id="objW"></label>
+        <label>H<input type="number" step="0.1" min="0.1" id="objH"></label>
+        <button class="icon-btn small" id="objLock" title="Keep proportions" aria-pressed="true">🔗</button>
+        <label>Rot<input type="number" step="1" id="objRot"></label>
+        <label id="objPageWrap" hidden>Page<select id="objPage"></select></label>
+        <button class="btn small ghost" id="objCenter" title="Centre on the material, or the bed">Centre</button>
+        <button class="btn small ghost" id="objFit" title="Scale to fit the material, or the bed">Fit</button>
+      </div>
+      <div class="textpanel" id="textPanel" hidden>
+        <textarea id="txtText" rows="2" placeholder="Type your text"></textarea>
+        <div class="text-fields">
+          <label>Font<select id="txtFont"></select></label>
+          <label>Style<select id="txtStyle"></select></label>
+          <label><span>Letter height <span class="muted">mm</span></span><input type="number" id="txtHeight" min="1" max="100" step="0.5"></label>
+          <label><span>Spacing <span class="muted">mm</span></span><input type="number" id="txtSpacing" min="-5" max="20" step="0.1"></label>
+          <label>Line gap<input type="number" id="txtLine" min="0.6" max="3" step="0.05"></label>
+          <label>Align<select id="txtAlign"><option value="left">Left</option><option value="center">Centre</option><option value="right">Right</option></select></label>
+          <label>Engrave as<select id="txtMode"><option value="fill">Filled letters</option><option value="outline">Outlines only</option></select></label>
+          <label class="bend"><span>Curve <span class="muted" id="txtBendVal"></span></span><input type="range" id="txtBend" min="-300" max="300" step="5"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel right">
+    <div class="card" id="materialCard">
+      <h3>Material</h3>
+      <label>What are you engraving?<select id="matSelect"></select></label>
+      <div class="mat-size" id="stockSize">
+        <label><span>Width <span class="muted">mm</span></span><input type="number" id="stockW" min="5" max="1000" step="0.5"></label>
+        <label><span>Depth <span class="muted">mm</span></span><input type="number" id="stockH" min="5" max="1000" step="0.5"></label>
+        <label>Placed<select id="stockPos"><option value="center">Centre of bed</option><option value="front-left">Front-left corner</option><option value="back-left">Back-left corner</option><option value="custom">Custom X/Y</option></select></label>
+      </div>
+      <div class="mat-size" id="stockXY" hidden>
+        <label><span>X <span class="muted">mm</span></span><input type="number" id="stockX" step="0.5"></label>
+        <label><span>Y <span class="muted">mm</span></span><input type="number" id="stockY" step="0.5"></label>
+      </div>
+      <p class="hint" id="matNotes"></p>
+      <div class="row gap wrap">
+        <button class="btn small" id="btnMatApply" title="Put this material's power and speed into the colour layers">Use its settings</button>
+        <button class="btn small ghost" id="btnMatSave" title="Remember the current layer settings for this material">Save layers to material</button>
+        <label class="check-inline"><input type="checkbox" id="stockShow"> Show on bed</label>
+      </div>
+    </div>
+    <div class="card" id="rotaryCard">
+      <h3>Rotary</h3>
+      <div class="seg small" id="rotMode"><button data-v="off" class="active">Off</button><button data-v="h">Horizontal</button><button data-v="v">Vertical</button></div>
+      <div id="rotFields" hidden>
+        <p class="hint" id="rotHint"></p>
+        <div class="rot-grid">
+          <label><span>Object diameter <span class="muted">mm</span></span><input type="number" id="rotDia" min="5" max="300" step="0.5"></label>
+          <label title="For tapered glasses or bottle necks: the diameter where you're engraving, if it's narrower than where it sits on the rollers. Leave at 0 for straight-sided items."><span>Narrower at engraving <span class="muted">mm</span></span><input type="number" id="rotEngDia" min="0" max="300" step="0.5"></label>
+          <label><span>Laser starts at</span><select id="rotOrigin"><option value="lower-left">Lower-left of design</option><option value="center">Centre of design</option></select></label>
+          <label class="check-inline"><input type="checkbox" id="rotMirror"> Mirror rotation</label>
+        </div>
+        <details><summary>Roller settings</summary>
+          <div class="rot-grid">
+            <label><span>Roller diameter <span class="muted">mm</span></span><input type="number" id="rotRoller" min="5" max="60" step="0.01"></label>
+            <label><span>mm per roller turn</span><input type="number" id="rotMPT" min="5" max="200" step="0.01"></label>
+            <label title="Spinning heavy bottles too fast makes them slip on the rollers"><span>Max spin speed <span class="muted">mm/min</span></span><input type="number" id="rotMax" min="200" max="6000" step="100"></label>
+            <button type="button" class="btn small ghost" id="rotReset">Reset to ARR defaults</button>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Colour layers</h3>
+      <label>Preset<select id="presetSelect"></select></label>
+      <div class="row gap">
+        <div class="seg small" id="matchMode">
+          <button data-v="exact">Exact colour</button>
+          <button data-v="nearest" class="active">Nearest match</button>
+        </div>
+      </div>
+      <label id="tolWrap"><span>How close colours must be to group: <b id="tolVal"></b></span><input type="range" min="1" max="60" id="tolerance"></label>
+      <div class="row gap"><button class="btn small ghost" id="btnSavePreset">Save as preset…</button><button class="btn small ghost danger-text" id="btnDeletePreset" hidden>Delete preset</button></div>
+    </div>
+    <div id="layerList" class="layer-list"></div>
+    <div class="card job-card">
+      <h3>Job</h3>
+      <label class="slider"><span>Quality <b id="qualVal">Normal</b></span><input type="range" id="quality" min="-2" max="2" step="1" value="0" list="qualTicks" title="Draft is faster, Best is slower and crisper. Double-click to reset."></label>
+      <datalist id="qualTicks"><option value="-2"></option><option value="-1"></option><option value="0"></option><option value="1"></option><option value="2"></option></datalist>
+      <div class="slider-ends"><span>Faster</span><span>Crisper</span></div>
+      <label class="slider"><span>Darkness <b id="darkVal">±0%</b></span><input type="range" id="darkness" min="-50" max="50" step="5" value="0" title="Lighter or darker overall. Double-click to reset."></label>
+      <div class="slider-ends"><span>Lighter</span><span>Darker</span></div>
+      <div class="kv"><span>Estimated time</span><b id="estTime">—</b></div>
+      <div class="kv"><span>Size</span><b id="estSize">—</b></div>
+      <div class="hint est-hint" id="estHint"></div>
+      <div id="jobWarn"></div>
+      <button class="btn wide" id="btnExport">Save G-code (for SD card)</button>
+    </div>
+  </aside>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>

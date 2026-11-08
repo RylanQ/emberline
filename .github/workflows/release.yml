@@ -1,0 +1,101 @@
+name: Release
+
+# Push a tag like v0.7.0 (matching "version" in package.json) to build the macOS and Windows
+# apps and attach them to a draft GitHub Release. Review the draft, then press Publish.
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-14
+            target: --mac
+          - name: Windows
+            os: windows-2022
+            target: --win
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package.json
+
+      - name: Check the tag matches package.json
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match package.json version $v"; exit 1
+          fi
+
+      - name: Install build tools
+        shell: bash
+        run: if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+
+      - run: node scripts/check-syntax.js
+      - run: npm test
+
+      # Code signing is optional. Without the secrets below the apps are built unsigned
+      # (macOS: right-click → Open the first time; Windows: More info → Run anyway).
+      - name: Prepare signing
+        id: sign
+        shell: bash
+        env:
+          MAC_CERT: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          WIN_CERT: ${{ secrets.WIN_CERT_P12_BASE64 }}
+        run: |
+          if [ "${{ runner.os }}" = "macOS" ] && [ -n "$MAC_CERT" ]; then echo "mac=1" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ runner.os }}" = "Windows" ] && [ -n "$WIN_CERT" ]; then echo "win=1" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Build and upload (signed)
+        if: steps.sign.outputs.mac == '1' || steps.sign.outputs.win == '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CERT_P12_BASE64 || secrets.WIN_CERT_P12_BASE64 }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERT_PASSWORD || secrets.WIN_CERT_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: >
+          npx electron-builder ${{ matrix.target }} --publish always
+          -c.extraMetadata.updateRepo=${{ github.repository }}
+          -c.extraMetadata.homepage=https://github.com/${{ github.repository }}
+          ${{ runner.os == 'macOS' && secrets.APPLE_ID != '' && '-c.mac.notarize=true' || '' }}
+
+      - name: Build and upload (unsigned)
+        if: steps.sign.outputs.mac != '1' && steps.sign.outputs.win != '1'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: >
+          npx electron-builder ${{ matrix.target }} --publish always
+          -c.extraMetadata.updateRepo=${{ github.repository }}
+          -c.extraMetadata.homepage=https://github.com/${{ github.repository }}
+          ${{ runner.os == 'macOS' && '-c.mac.identity=- -c.mac.hardenedRuntime=false' || '' }}
+
+      - name: Keep a copy with the run
+        uses: actions/upload-artifact@v4
+        with:
+          name: Emberline-${{ matrix.name }}
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.exe
+          if-no-files-found: warn
+          retention-days: 14
