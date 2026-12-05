@@ -90,7 +90,7 @@ jobs:
           ${{ runner.os == 'macOS' && '-c.mac.identity=- -c.mac.hardenedRuntime=false' || '' }}
 
       - name: Keep a copy with the run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Emberline-${{ matrix.name }}
           path: |
