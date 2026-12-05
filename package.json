@@ -8,7 +8,9 @@
   "private": true,
   "type": "module",
   "main": "electron/main.js",
-  "homepage": "https://github.com/OWNER/emberline",
+  "homepage": "https://github.com/RylanQ/emberline",
+  "repository": { "type": "git", "url": "https://github.com/RylanQ/emberline.git" },
+  "bugs": "https://github.com/RylanQ/emberline/issues",
   "scripts": {
     "start": "electron .",
     "web": "node server/cli.js --open",

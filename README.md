@@ -47,7 +47,6 @@ You only need to do this once. To update, install the new version over the old o
 - The only network connections are to your laser, and to GitHub when you choose **Check for Updates** (or turn on the automatic check in the Help menu).
 - The full source is in this repository. The only third-party code shipped is Mozilla's [pdf.js](https://github.com/mozilla/pdf.js) (Apache 2.0) for reading PDF/AI files, plus the open-licensed fonts in `public/fonts`. The desktop shell is [Electron](https://www.electronjs.org/).
 
-Lasers are dangerous. Never leave a running laser unattended, use the lid and ventilation, and don't look into the beam.
 
 ## Development
 
@@ -83,6 +82,15 @@ The app itself has no runtime npm dependencies; `npm install` only fetches the E
 
 Signing is optional. To sign and notarize, add these repository secrets: `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` (macOS) and `WIN_CERT_P12_BASE64`, `WIN_CERT_PASSWORD` (Windows).
 
+## Disclaimer
+
+**Use Emberline entirely at your own risk.**
+
+- Emberline is free software provided **“as is”, without warranty of any kind**. The authors and contributors accept **no liability** for any damage, injury, fire, loss of data, damage to your laser or materials, or any other loss, however caused, arising from using or being unable to use it (see the [licence](LICENSE)).
+- Laser cutters and engravers are dangerous. They can cause fires, eye and skin injuries, and toxic fumes. You are responsible for operating your machine safely and lawfully: never leave it running unattended, keep a fire extinguisher nearby, use proper eye protection, the lid and ventilation, and never look into the beam.
+- Power, speed and material settings in the app (including built-in material presets and the aiming dot) are starting points only, not tested or guaranteed values. Always test on scrap first.
+- Emberline is an independent project. It is **not affiliated with, endorsed by or supported by AlgoLaser** or any laser manufacturer. Product names are trademarks of their owners and are used only to describe compatibility.
+
 ## Licence
 
-[MIT](LICENSE). Emberline isn't affiliated with or endorsed by AlgoLaser.
+[MIT](LICENSE).

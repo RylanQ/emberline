@@ -107,3 +107,7 @@ The source code includes a pretend laser for testing: `npm run sim`, then connec
 - **Text from a design file is missing**: convert text to outlines in your design program before saving, or retype it with *Add text*.
 - **Machine shows Alarm**: check the lid is closed and the job is inside the work area, then press **Unlock**.
 
+
+## Disclaimer
+
+Emberline is provided “as is”, without warranty of any kind, and you use it at your own risk. Its authors accept no liability for any damage, injury, fire or loss arising from its use. Lasers are dangerous: never leave one running unattended, and always follow your machine's safety instructions. The power and speed values in the app are starting points only. Emberline is not affiliated with or endorsed by AlgoLaser.
