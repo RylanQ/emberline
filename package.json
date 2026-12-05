@@ -16,7 +16,7 @@
     "web": "node server/cli.js --open",
     "sim": "node tools/grbl-sim.js",
     "check": "node scripts/check-syntax.js",
-    "test": "node --test --test-timeout=60000 \"test/*.test.js\"",
+    "test": "node scripts/run-tests.js",
     "dist": "electron-builder",
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win"
