@@ -11,6 +11,7 @@
 import { app, BrowserWindow, Menu, dialog, shell, session, net, screen } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startServer, TOKEN_HEADER } from '../server/server.js';
@@ -23,6 +24,10 @@ const isMac = process.platform === 'darwin';
 const UPDATE_REPO = PKG.updateRepo || (/github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(PKG.homepage || '')?.[1] ?? '');
 
 app.setName('Emberline');
+// --smoke-test: start up, check that the window loads and the page works, then exit.
+// Used by CI to prove the packaged pieces work together on each system. Uses a throwaway data folder.
+const SMOKE = process.argv.includes('--smoke-test');
+if (SMOKE) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'emberline-smoke-')));
 if (!app.requestSingleInstanceLock()) app.quit();
 
 let win = null;
@@ -45,7 +50,7 @@ function initialBounds() {
 
 async function startBackend() {
   const dataDir = path.join(app.getPath('userData'), 'data');
-  const from = migrateLegacyData(dataDir);
+  const from = SMOKE ? null : migrateLegacyData(dataDir);
   if (from) console.log(`Copied settings from ${from}`);
   srv = await startServer({
     port: 0,
@@ -138,6 +143,33 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 
   wc.loadURL(srv.url + '/');
+}
+
+async function smokeTest() {
+  const fail = (msg) => { console.error(`SMOKE FAIL: ${msg}`); app.exit(1); };
+  setTimeout(() => fail('timed out after 60 s'), 60000);
+  const wc = win.webContents;
+  const errors = [];
+  wc.on('console-message', (e) => { if (e.level === 'error') errors.push(e.message); });
+  wc.on('did-fail-load', (_e, _code, desc) => fail(`the page failed to load: ${desc}`));
+  wc.on('render-process-gone', (_e, d) => fail(`the window crashed: ${d.reason}`));
+  await new Promise((r) => wc.once('did-finish-load', r));
+  try {
+    const r = await wc.executeJavaScript(`(async () => {
+      for (let i = 0; i < 150 && !window.emberline?.command; i++) await new Promise((r) => setTimeout(r, 100));
+      const info = await (await fetch('/api/info')).json();
+      return { ready: typeof window.emberline?.command === 'function', version: info.version, desktop: info.desktop };
+    })()`, true);
+    if (!r.ready) return fail('the app page did not finish starting');
+    if (!r.desktop) return fail('the server is not in desktop (token) mode');
+    if (r.version !== app.getVersion()) return fail(`version mismatch: page ${r.version}, app ${app.getVersion()}`);
+    if (errors.length) return fail(`errors in the page: ${errors.slice(0, 3).join(' | ')}`);
+    // The window must not be able to reach outside websites.
+    const outsideBlocked = await wc.executeJavaScript(`fetch('https://example.com/', { mode: 'no-cors' }).then(() => false, () => true)`, true);
+    if (!outsideBlocked) return fail('a request to an outside website was not blocked');
+    console.log(`SMOKE OK: Emberline ${r.version} on Electron ${process.versions.electron} (${process.platform} ${process.arch})`);
+    app.exit(0);
+  } catch (e) { fail(String(e?.message || e)); }
 }
 
 function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
@@ -243,6 +275,9 @@ function buildMenu() {
     {
       label: 'View',
       submenu: [
+        cmd('Design View', 'CmdOrCtrl+Shift+D', 'design'),
+        cmd('Play Job Preview', 'CmdOrCtrl+P', 'preview'),
+        { type: 'separator' },
         cmd('Zoom to Fit', 'CmdOrCtrl+0', 'zoomFit'),
         cmd('Zoom In', 'CmdOrCtrl+=', 'zoomIn'),
         cmd('Zoom Out', 'CmdOrCtrl+-', 'zoomOut'),
@@ -285,6 +320,7 @@ app.whenReady().then(async () => {
   lockDownSession();
   buildMenu();
   createWindow();
+  if (SMOKE) { smokeTest(); return; }
   if (readPrefs().autoUpdateCheck) setTimeout(() => checkForUpdates({ quiet: true }), 5000);
   app.on('activate', () => { if (!win) createWindow(); });
 });

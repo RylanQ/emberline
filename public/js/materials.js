@@ -24,6 +24,16 @@ export const BUILTIN_MATERIALS = [
     },
   },
   {
+    id: 'acrylic-dark-3', name: 'Acrylic 3 mm (black or dark, opaque)', thickness: 3, stock: { w: 100, h: 100 }, canCut: true,
+    notes: 'Dark, opaque acrylic only: black works best. Clear, white, mirrored and blue acrylic won’t work, because the blue beam passes through or bounces off. Peel the protective film off the top first, and ventilate well: the fumes are strong. Cutting 3 mm is slow and may need extra passes.',
+    settings: {
+      fill: { power: 35, speed: 2500, interval: 0.1, passes: 1 },
+      line: { power: 45, speed: 1500, passes: 1 },
+      cut: { power: 100, speed: 180, passes: 3 },
+      image: { power: 40, minPower: 8, speed: 2500, interval: 0.1, imageMode: 'jarvis', passes: 1 },
+    },
+  },
+  {
     id: 'glass-painted', name: 'Glass with black paint', thickness: 3, stock: { w: 100, h: 100 }, canCut: false,
     notes: 'The laser removes the paint. If the paint is on the back and you look through the glass, press Mirror on your designs.',
     settings: {

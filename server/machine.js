@@ -247,7 +247,7 @@ export class Machine extends EventEmitter {
     }
     if (/^ALARM/.test(line)) {
       this.log('err', line);
-      if (this.job) this.abortJob(`Machine alarm (${line}). Job stopped.`).catch(() => {});
+      if (this.job) this.abortJob(`Machine alarm (${line}). Job stopped.`, { alarm: true }).catch(() => {});
       return;
     }
     if (/^Grbl|^GrblHAL/i.test(line)) {
@@ -452,15 +452,18 @@ export class Machine extends EventEmitter {
     this.pump();
   }
 
-  async abortJob(reason) {
+  // opts.alarm: the machine stopped itself with an alarm, so it can't be driven back to the start.
+  async abortJob(reason, opts = {}) {
     const job = this.job;
     this.job = null; this.queue = []; this.paused = false;
     this.log('err', reason);
-    if (job) this.emit('jobEnd', { ok: false, reason, name: job.name, returning: !!job.returnTo });
+    const canReturn = !!job?.returnTo && !opts.alarm;
+    if (job) this.emit('jobEnd', { ok: false, reason, name: job.name, returning: canReturn });
     this.push();
     if (!this.t) return;
     await this.haltSafely();
-    if (job?.returnTo) this.returnTo(job.returnTo);
+    if (canReturn) this.returnTo(job.returnTo);
+    else if (job?.returnTo) this.log('err', 'The machine is in an alarm state, so the head was not moved back to the start point. Press Unlock, then re-aim the laser before the next job.');
   }
 
   async stop() {

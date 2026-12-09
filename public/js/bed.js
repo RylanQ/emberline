@@ -247,6 +247,8 @@ export class Bed {
     const ops = this.app.plan.ops;
     B();
     const px = 1 / this.scale;
+    const pv = this.app.preview;
+    if (pv?.scrubbing && pv.ops === ops) { pv.paint(ctx, px); return; } // playing or paused part-way
     const travel = new Path2D(), burns = new Map();
     let x = 0, y = this.bed.origin === 'rear-left' ? 0 : this.bed.bedH;
     for (const o of ops) {

@@ -14,7 +14,8 @@ Emberline is for everyday jobs: open a design, say which colours engrave and whi
 - **Photos**: greyscale or dithered, with a preview of how they'll burn.
 - **Text** with 13 free fonts, including curved text for baubles.
 - **Editing**: split sheets of designs, pick the ones you want, move, resize, rotate, mirror, grid copies, outlines and weld.
-- **Materials and calibration**: built-in starting points, test grids to find the right power and speed, and time estimates that learn from your real jobs.
+- **Job preview**: play the job through on screen, in the order the laser will run it, before you burn anything.
+- **Materials and calibration**: built-in starting points (wood, card, dark acrylic, painted glass, anodised metal), test grids to find the right power and speed, and time estimates that learn from your real jobs.
 - **Quality and darkness sliders** for quick global adjustments.
 - **Rotary (AlgoLaser ARR)** in Horizontal and Vertical modes, detected automatically from the laser.
 - **Laser dot framing** for lining things up, and a safe **Stop** that keeps the start point.
@@ -58,6 +59,7 @@ npm start          # run the desktop app
 npm run web        # or run it in your browser at http://127.0.0.1:8765
 npm run sim        # a pretend laser on 127.0.0.1:2323 for testing without hardware
 npm test           # unit and integration tests (no install needed)
+npx electron . --smoke-test   # start the desktop app, check it works, and exit
 npm run dist:mac   # build the macOS app into dist/
 npm run dist:win   # build the Windows app into dist/
 ```
@@ -77,8 +79,8 @@ The app itself has no runtime npm dependencies; `npm install` only fetches the E
 ### Releasing
 
 1. Update `version` in `package.json` and add an entry to `CHANGELOG.md`.
-2. Commit, then tag and push: `git tag v0.7.0 && git push origin main --tags`.
-3. GitHub Actions builds the macOS and Windows apps, runs the tests, and attaches the files to a **draft release**. Check it, then press **Publish**.
+2. Commit and push, then either push a tag (`git tag v0.8.0 && git push origin v0.8.0`) or start the build by hand from **Actions → Release → Run workflow**.
+3. GitHub Actions runs the tests, starts the app on each system to check it works, builds the macOS and Windows apps, and attaches the files to a **draft release**. Check it, then press **Publish**.
 
 Signing is optional. To sign and notarize, add these repository secrets: `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` (macOS) and `WIN_CERT_P12_BASE64`, `WIN_CERT_PASSWORD` (Windows).
 

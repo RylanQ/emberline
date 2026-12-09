@@ -62,3 +62,24 @@ test('a new job is refused while the head is still moving or stopping', async (t
   await m.stop();
   await done();
 });
+
+test('rotary jobs may go below zero on the roller axis, and finish normally', async (t) => {
+  const { m } = await rig(t, 'h');
+  const ends = [];
+  m.on('jobEnd', (e) => ends.push(e));
+  // Y is the roller in Horizontal mode: it has no end stops, so negative positions are fine.
+  m.startJob(['G92 X0 Y0', 'G90', 'M4 S0', 'G1 X0 Y-8 S0 F3000', 'G1 X20 Y-8 S10 F3000', 'G1 X0 Y0 S0 F3000', 'M5', 'G92.1'].join('\n'), 'Frame', { returnTo: true, returnFeed: 2000 });
+  assert.ok(await until(() => ends.length, 15000), 'job ends');
+  assert.equal(ends[0].ok, true, ends[0].reason);
+});
+
+test('an alarm ends the job without promising to move back', async (t) => {
+  const { m } = await rig(t, 'off');
+  const ends = [];
+  m.on('jobEnd', (e) => ends.push(e));
+  // Off the end of the bed in flat mode: the machine raises an alarm.
+  m.startJob(['G90', 'G1 X50 Y50 F6000', 'G1 X500 Y50 F6000'].join('\n'), 'Frame', { returnTo: true, returnFeed: 2000 });
+  assert.ok(await until(() => ends.length, 15000), 'job ends');
+  assert.equal(ends[0].ok, false);
+  assert.equal(ends[0].returning, false, 'no return is promised after an alarm');
+});

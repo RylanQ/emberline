@@ -135,7 +135,7 @@
       <button class="btn small" id="btnAddText" title="Add text (T)">Add text</button>
       <div class="seg small" id="viewMode">
         <button data-v="design" class="active">Design</button>
-        <button data-v="toolpath">Toolpath</button>
+        <button data-v="toolpath" title="See the path the laser will take, and play it through">Preview</button>
       </div>
       <button class="icon-btn small" id="btnUndo" title="Undo (⌘Z)" aria-label="Undo">↶</button>
       <button class="icon-btn small" id="btnRedo" title="Redo (⇧⌘Z)" aria-label="Redo">↷</button>
@@ -149,6 +149,18 @@
       <canvas id="bed"></canvas>
       <div class="drop-hint" id="dropHint">Drop a design here</div>
       <div class="empty-hint" id="emptyHint">Pick a design from the Library, add text, or drop a file here</div>
+    </div>
+    <div class="preview-bar" id="previewBar" hidden>
+      <button class="btn small" id="pvPlay" aria-label="Play the job from the start">▶</button>
+      <input type="range" id="pvSeek" min="0" max="1000" step="1" value="1000" aria-label="Position in the job">
+      <span class="pv-time" id="pvTime"></span>
+      <select id="pvSpeed" title="How fast the preview plays" aria-label="Preview speed">
+        <option value="auto">Whole job in 20 s</option>
+        <option value="1">Real speed</option>
+        <option value="10">10× speed</option>
+        <option value="60">60× speed</option>
+      </select>
+      <span class="pv-status" id="pvStatus" aria-live="off"></span>
     </div>
     <div class="objbar" id="objBar" hidden>
       <div class="objbar-top">
@@ -265,6 +277,7 @@
       <div class="kv"><span>Size</span><b id="estSize">—</b></div>
       <div class="hint est-hint" id="estHint"></div>
       <div id="jobWarn"></div>
+      <button class="btn wide" id="btnPreview" title="Watch the path and the order the laser will follow, before you start">▶ Preview job</button>
       <button class="btn wide" id="btnExport">Save G-code (for SD card)</button>
     </div>
   </aside>

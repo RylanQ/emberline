@@ -24,8 +24,19 @@ Emberline drives your AlgoLaser Pixi over **Wi-Fi** or **USB**, or saves G-code 
 
 **Colours, materials and photos**
 - Colour layers: each colour → *Fill engrave*, *Line engrave*, *Cut* or *Ignore*, by exact colour or nearest match. Presets save which colour does what.
-- **Materials**: plywood/basswood, card, black-painted glass and anodised metal business cards. Choosing one fills in power and speed; *Save layers to material* remembers your own tested numbers. The material's size and position show on the bed and you're warned if a design hangs off it.
+- **Materials**: plywood/basswood, card, dark acrylic, black-painted glass and anodised metal business cards. Choosing one fills in power and speed; *Save layers to material* remembers your own tested numbers. The material's size and position show on the bed and you're warned if a design hangs off it.
 - **Photos**: greyscale or dithered (Floyd–Steinberg, Jarvis, Stucki, Atkinson, ordered) with brightness, contrast, gamma and invert. The bed shows exactly how it will burn.
+
+**Acrylic**
+- Use the *Acrylic 3 mm (black or dark, opaque)* material. A blue diode laser only works on dark, opaque acrylic; black is best.
+- Clear, white, mirrored and blue acrylic won't mark or cut: the beam passes straight through or bounces off.
+- Peel the protective film off the top first and ventilate well. Cutting 3 mm is slow; run the *cut-through* calibration test to find the passes your sheet needs.
+
+**Job preview** (Preview, above the bed, or *▶ Preview job* in the Job box)
+- Shows the path the laser will take. Press play to watch the job run in order: the faint lines are still to come, the dark ones have burned, and the dot is the laser head (orange while burning, white while moving with the laser off).
+- Drag the slider to jump to any moment. The clock ends on the estimated time, and the line underneath says what the laser is doing: which step, the power and the speed.
+- Choose how fast it plays: the whole job in about 20 seconds, real speed, or 10× / 60×.
+- Use it to check where the job starts, that engraving happens before cutting, and that nothing is set to the wrong action.
 
 **Quality and darkness** (Job box, bottom right)
 - **Quality**: Draft · Fast · Normal · Fine · Best. Faster settings raise power to match, so the darkness stays about the same; Best is slower and crisper. Doesn't change cuts.

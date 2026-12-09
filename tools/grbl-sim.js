@@ -79,7 +79,6 @@ const server = net.createServer((sock) => {
     if (target) {
       const free = MODE === 'h' ? [false, true] : MODE === 'v' ? [true, false] : [false, false];
       if (!free[0] && (target[0] < -0.01 || target[0] > 100.01) || !free[1] && (target[1] < -0.01 || target[1] > 100.01)) { alarm = true; state = 'Alarm'; out('ALARM:2'); return null; }
-      if (false && target[0] < -0.01 || target[1] < -0.01 || target[0] > 100.01 || target[1] > 100.01) { alarm = true; state = 'Alarm'; out('ALARM:2'); return null; }
       planner.push({ x: target[0], y: target[1], f: feed, rapid }); run();
     }
     return 'ok';

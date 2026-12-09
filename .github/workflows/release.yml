@@ -25,9 +25,9 @@ jobs:
             os: windows-2022
             target: --win
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -48,6 +48,8 @@ jobs:
 
       - run: node scripts/check-syntax.js
       - run: npm test
+      - name: Start the app and check it works
+        run: npx electron . --smoke-test
 
       # Code signing is optional. Without the secrets below the apps are built unsigned
       # (macOS: right-click → Open the first time; Windows: More info → Run anyway).
@@ -90,7 +92,7 @@ jobs:
           ${{ runner.os == 'macOS' && '-c.mac.identity=- -c.mac.hardenedRuntime=false' || '' }}
 
       - name: Keep a copy with the run
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Emberline-${{ matrix.name }}
           path: |

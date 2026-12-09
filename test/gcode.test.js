@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { effectiveSettings, learnEstimates, DEFAULT_MODEL, frameOps, traceLoops, toGcode, checkBounds, scanlineFill, fmtTime, QUALITY_STEPS } from '../public/js/gcode.js';
+import { effectiveSettings, learnEstimates, DEFAULT_MODEL, estimate, frameOps, traceLoops, toGcode, checkBounds, scanlineFill, fmtTime, QUALITY_STEPS } from '../public/js/gcode.js';
 
 const machine = { bedW: 100, bedH: 100, origin: 'front-left', smax: 1000, travelSpeed: 3000, returnHome: true };
 
@@ -62,4 +62,58 @@ test('scanline fill of a square yields horizontal lines inside it', () => {
 test('time formatting', () => {
   assert.equal(typeof fmtTime(75), 'string');
   assert.match(fmtTime(3725), /1/);
+});
+
+// ---- job preview timing ----
+import { opTimes, locateTime, planJob } from '../public/js/gcode.js';
+
+const demoOps = [
+  { t: 'move', x: 10, y: 90 },
+  { t: 'burn', x: 30, y: 90, p: 40, f: 1200, k: 'v' },
+  { t: 'burn', x: 30, y: 70, p: 40, f: 1200, k: 'v' },
+  { t: 'move', x: 50, y: 50 },
+  { t: 'burn', x: 60, y: 50, p: 80, f: 600, k: 'r' },
+];
+
+test('the preview clock ends exactly on the estimated time', () => {
+  for (const model of [undefined, { v: 1.3, r: 0.9, t: 1.6, n: 8 }]) {
+    const times = opTimes(demoOps, machine, model);
+    assert.equal(times.length, demoOps.length);
+    assert.ok(Math.abs(times[times.length - 1] - estimate(demoOps, machine, model).seconds) < 1e-9);
+    for (let i = 1; i < times.length; i++) assert.ok(times[i] >= times[i - 1], 'time never runs backwards');
+  }
+});
+
+test('the preview finds the head position at any moment', () => {
+  const times = opTimes(demoOps, machine);
+  const start = [0, machine.bedH];
+  const at0 = locateTime(demoOps, times, 0, start);
+  assert.deepEqual([at0.i, at0.x, at0.y, at0.done], [0, 0, 100, false], 'starts at the home corner');
+  // Half-way through the second move (a 20 mm burn along X).
+  const mid = locateTime(demoOps, times, (times[0] + times[1]) / 2, start);
+  assert.equal(mid.i, 1);
+  assert.ok(Math.abs(mid.x - 20) < 1e-6 && mid.y === 90, `got ${mid.x},${mid.y}`);
+  // Exactly on a boundary belongs to the next move, at its start.
+  const edge = locateTime(demoOps, times, times[1], start);
+  assert.deepEqual([edge.i, edge.x, edge.y], [2, 30, 90]);
+  const end = locateTime(demoOps, times, times[4] + 5, start);
+  assert.deepEqual([end.i, end.x, end.y, end.done], [4, 60, 50, true]);
+  assert.equal(locateTime([], new Float64Array(0), 3, start).done, true, 'empty job');
+});
+
+test('the plan records which moves belong to which layer, in running order', async () => {
+  const sq = (x, y, s, fill, stroke) => ({ subpaths: [{ pts: [x, y, x + s, y, x + s, y + s, x, y + s], closed: true }], fill, stroke });
+  const design = { width: 100, height: 100, paths: [sq(10, 10, 20, '#000000', null), sq(5, 5, 30, null, '#ff0000')] };
+  const obj = { id: 'o1', name: 'squares', design, cx: 50, cy: 50, w: 100, h: 100, rot: 0 };
+  const keyOf = (kind, color) => `${kind}|${color}`;
+  const layerInfo = { keyOf, layers: [{ key: 'stroke|#ff0000', kind: 'stroke', color: '#ff0000' }, { key: 'fill|#000000', kind: 'fill', color: '#000000' }] };
+  const layerSettings = {
+    'fill|#000000': { mode: 'fill', power: 40, speed: 2000, interval: 1, passes: 1 },
+    'stroke|#ff0000': { mode: 'cut', power: 100, speed: 300, passes: 2 },
+  };
+  const plan = await planJob([obj], layerInfo, layerSettings, machine, { quality: 0, darkness: 0 });
+  assert.deepEqual(plan.sections.map((s) => s.mode), ['fill', 'cut'], 'engraving runs before cutting');
+  assert.equal(plan.sections[0].start, 0);
+  assert.equal(plan.sections[0].end, plan.sections[1].start, 'sections follow on with no gap');
+  assert.equal(plan.sections[1].end, plan.ops.length);
 });

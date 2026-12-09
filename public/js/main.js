@@ -14,6 +14,7 @@ import { offsetOutline, weld } from './rasterops.js';
 import { DITHERS, previewCanvas } from './imageproc.js';
 import { BUILTIN_MATERIALS, applyMaterial, captureMaterial } from './materials.js';
 import { Calibrator } from './calib.js';
+import { Preview } from './preview.js';
 import { findPieces, splitObject, groupObjects, pack, boxOfList } from './split.js';
 import { ROTARY_DEFAULTS, PROJECT_ROTARY_DEFAULTS, rotaryState, virtualMachine, toRotaryOps, rotaryWrap, travelNote, jobOrigin, MODE_NAMES } from './rotary.js';
 
@@ -108,6 +109,7 @@ const app = {
     if (calibMode !== !!app.calibOverlay) {
       app.calibOverlay = calibMode ? (ctx, B, scale) => calib.paint(ctx, B, scale) : null;
       if (calibMode) calib.activate(); else bed.draw();
+      updatePreviewBar();
       renderObjBar();
       $('#btnStart').textContent = calibMode ? 'Run test' : 'Start job';
       $('#btnFrame').title = calibMode ? 'Trace the outline of the calibration test with the laser off' : 'Trace the outline of the job with the laser off';
@@ -833,13 +835,14 @@ $('#txtBend').addEventListener('input', (e) => { $('#txtBendVal').textContent = 
 async function refreshPlan() {
   const objs = app.project.objects;
   $('#jobWarn').innerHTML = '';
-  if (!objs.length) { app.plan = null; $('#estTime').textContent = '—'; $('#estSize').textContent = '—'; bed.draw(); updateJobButtons(); return null; }
+  if (!objs.length) { app.plan = null; app.preview?.setPlan(null, app.machine(), app.estModel); $('#estTime').textContent = '—'; $('#estSize').textContent = '—'; bed.draw(); updateJobButtons(); return null; }
   try {
     const rst = app.rotary();
     const plan = await planJob(objs, app.layerInfo, app.project.layerSettings, app.machine(), app.adjust(), { swap: rst?.mode === 'v' });
     app.plan = plan;
     const est = estimate(plan.ops, app.machine(), app.estModel);
     plan.est = est;
+    app.preview?.setPlan(plan, app.machine(), app.estModel);
     $('#estTime').textContent = plan.ops.length ? fmtTime(est.seconds) : '—';
     $('#estSize').textContent = boxValid(plan.box) ? `${(plan.box.maxX - plan.box.minX).toFixed(1)} × ${(plan.box.maxY - plan.box.minY).toFixed(1)} mm` : '—';
     const warns = [];
@@ -860,7 +863,7 @@ async function refreshPlan() {
   } catch (e) {
     console.error(e);
     $('#jobWarn').innerHTML = `<div class="warn err">${esc(e.message)}</div>`;
-    app.plan = null; updateJobButtons();
+    app.plan = null; app.preview?.setPlan(null, app.machine(), app.estModel); updateJobButtons();
     return null;
   }
 }
@@ -1074,7 +1077,25 @@ document.addEventListener('keydown', (e) => {
 });
 
 $$('.tab').forEach((t) => t.onclick = () => app.showTab(t.dataset.tab));
-segmented($('#viewMode'), 'design', (v) => { app.viewMode = v; if (v === 'toolpath') refreshPlan(); bed.draw(); });
+const setViewSeg = segmented($('#viewMode'), 'design', (v) => setViewMode(v));
+function updatePreviewBar() {
+  const show = app.viewMode === 'toolpath' && !app.calibOverlay;
+  $('#previewBar').hidden = !show;
+  if (!show) app.preview?.pause();
+}
+async function setViewMode(v) {
+  app.viewMode = v; setViewSeg(v); updatePreviewBar();
+  if (v === 'toolpath') await refreshPlan();
+  bed.draw();
+}
+// "Preview job": switch to the preview and play it from the start.
+async function playPreview() {
+  if (app.calibOverlay) app.showTab('library');
+  await setViewMode('toolpath');
+  if (!app.plan?.ops.length) { toast('Nothing to preview yet. Add a design and set at least one colour to engrave or cut.', 'warn'); return; }
+  app.preview.pause(); app.preview.t = null; app.preview.play();
+}
+$('#btnPreview').onclick = () => playPreview();
 
 // ---------- start-up ----------
 
@@ -1099,6 +1120,7 @@ async function init() {
   api('/api/info').then((i) => { $('#appVersion').textContent = `v${i.version}`; document.title = `Emberline ${i.version}`; }).catch(() => {});
 
   bed = new Bed($('#bed'), app);
+  app.preview = new Preview(app, { play: $('#pvPlay'), seek: $('#pvSeek'), time: $('#pvTime'), speed: $('#pvSpeed'), status: $('#pvStatus') }, () => bed.draw());
   library = new Library(openLibraryFile);
   machine = new MachinePanel(app);
   calib = new Calibrator(app, machine);
@@ -1122,6 +1144,7 @@ async function init() {
     const actions = {
       undo, redo, duplicate, copy: copySel, paste, cut: () => { copySel(); removeSelected(); },
       selectAll: () => app.select(app.project.objects.map((o) => o.id)), delete: removeSelected,
+      preview: () => playPreview(), design: () => setViewMode('design'),
       import: () => click('#btnImport'), addText, settings: () => click('#btnSettings'), exportGcode: () => click('#btnExport'),
       frame: () => click('#btnFrame'), start: () => click('#btnStart'), stop: () => click('#btnStop'),
       zoomFit: () => bed.fit(), zoomIn: () => click('#btnZoomIn'), zoomOut: () => click('#btnZoomOut'),

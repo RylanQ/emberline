@@ -191,6 +191,7 @@ export async function planJob(objects, layerInfo, layerSettings, machine, adjust
   const ordered = sortLayers(layers, layerSettings).filter((L) => layerSettings[L.key] && layerSettings[L.key].mode !== 'off');
   const ops = [];
   const used = [];
+  const sections = []; // which run of moves belongs to which layer (for the preview)
   let pos = machine.origin === 'rear-left' ? [0, 0] : [0, machine.bedH];
   const move = (x, y) => { ops.push({ t: 'move', x, y }); pos = [x, y]; };
   const burn = (x, y, p, f, k = 'v') => { ops.push({ t: 'burn', x, y, p, f, k }); pos = [x, y]; };
@@ -269,45 +270,76 @@ export async function planJob(objects, layerInfo, layerSettings, machine, adjust
         }
       }
     }
-    if (ops.length > startOps) used.push(L.key);
+    if (ops.length > startOps) { used.push(L.key); sections.push({ start: startOps, end: ops.length, key: L.key, mode: s.mode, color: L.color, name: L.name || '' }); }
   }
 
   if (opts.swap) for (const o of ops) { const t = o.x; o.x = o.y; o.y = t; }
   const box = emptyBox();
   for (const o of ops) if (o.t === 'burn' && o.p > 0) addPt(box, o.x, o.y);
-  return { ops, box, layersUsed: used };
+  return { ops, box, layersUsed: used, sections };
 }
 
 // ---------- estimates ----------
 
 // Raw time in three parts (vector burning, raster/fill rows, travel), then a learned
 // correction for each part turns it into the estimate. See learnEstimates().
-export function estimate(ops, machine, model) {
-  let burnDist = 0, travelDist = 0, tV = 0, tR = 0, tT = 0, x = 0, y = machine.origin === 'rear-left' ? 0 : machine.bedH;
+// Walks the moves and works out how long each takes (before the learned corrections).
+// each(i, kind, seconds, mm): kind is 't' travel, 'r' raster burn, 'v' vector burn.
+function walkTimes(ops, machine, each) {
+  let x = 0, y = machine.origin === 'rear-left' ? 0 : machine.bedH;
   let px = 0, py = 0, prevMove = true;
   const rapid = machine.travelSpeed || 3000;
   const accel = machine.accel || 1000; // mm/s² (a guess; the learning corrects for it)
-  for (const o of ops) {
+  for (let i = 0; i < ops.length; i++) {
+    const o = ops[i];
     const dx = o.x - x, dy = o.y - y, d = Math.hypot(dx, dy);
     if (o.t === 'move') {
-      travelDist += d;
-      if (d > 0) tT += d / (rapid / 60) + Math.min(0.2, (rapid / 60) / accel);
+      each(i, 't', d > 0 ? d / (rapid / 60) + Math.min(0.2, (rapid / 60) / accel) : 0, d);
       prevMove = true;
     } else if (d > 0) {
-      burnDist += d;
       const v = o.f / 60;
       // corners and starts cost an acceleration ramp
       const turn = Math.min(1, prevMove ? 1 : Math.max(0, 1 - (dx * px + dy * py) / (d * Math.hypot(px, py) || 1)));
       // From a stop: speed up and slow down again (never reaching full speed on short moves).
       const fromStop = d >= v * v / accel ? d / v + v / accel : 2 * Math.sqrt(d / accel);
-      const t = turn * fromStop + (1 - turn) * (d / v);
-      if (o.k === 'r') tR += t; else tV += t;
+      each(i, o.k === 'r' ? 'r' : 'v', turn * fromStop + (1 - turn) * (d / v), d);
       px = dx; py = dy; prevMove = false;
-    }
+    } else each(i, 'v', 0, 0);
     x = o.x; y = o.y;
   }
+}
+
+export function estimate(ops, machine, model) {
+  let burnDist = 0, travelDist = 0, tV = 0, tR = 0, tT = 0;
+  walkTimes(ops, machine, (_i, kind, t, d) => {
+    if (kind === 't') { tT += t; travelDist += d; } else { burnDist += d; if (kind === 'r') tR += t; else tV += t; }
+  });
   const m = model || DEFAULT_MODEL;
   return { seconds: tV * m.v + tR * m.r + tT * m.t, parts: { v: tV, r: tR, t: tT }, burnDist, travelDist };
+}
+
+// For the job preview: the time (seconds from the start) at which each move finishes, using the
+// same sums as estimate(), so the preview's clock ends on the estimated time.
+export function opTimes(ops, machine, model) {
+  const m = model || DEFAULT_MODEL;
+  const times = new Float64Array(ops.length);
+  let acc = 0;
+  walkTimes(ops, machine, (i, kind, t) => { acc += t * m[kind]; times[i] = acc; });
+  return times;
+}
+
+// Where the head is at time t: the move in progress (i), how far through it (0–1), and the spot.
+// start is where the head is before the first move.
+export function locateTime(ops, times, t, start) {
+  const n = ops.length;
+  if (!n) return { i: 0, frac: 0, x: start[0], y: start[1], done: true };
+  if (t >= times[n - 1]) return { i: n - 1, frac: 1, x: ops[n - 1].x, y: ops[n - 1].y, done: true };
+  let lo = 0, hi = n - 1;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (times[mid] > t) hi = mid; else lo = mid + 1; }
+  const t0 = lo ? times[lo - 1] : 0, span = times[lo] - t0;
+  const frac = span > 0 ? Math.min(1, Math.max(0, (t - t0) / span)) : 1;
+  const [x0, y0] = lo ? [ops[lo - 1].x, ops[lo - 1].y] : start;
+  return { i: lo, frac, x: x0 + (ops[lo].x - x0) * frac, y: y0 + (ops[lo].y - y0) * frac, done: false };
 }
 
 export const DEFAULT_MODEL = { v: 1.1, r: 1.1, t: 1.1, n: 0 };
