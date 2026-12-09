@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **Acrylic** material preset for dark, opaque 3 mm acrylic, with a note that clear, white, mirrored and blue acrylic don't work with a blue diode laser.
 
 ### Changed
-- Desktop app updated from Electron 33 to **Electron 45** (current, with its security fixes), and electron-builder 25 to 26.
+- Desktop app updated from Electron 33 to **Electron 45** (45.6.1, current, with its security fixes), and electron-builder 25 to 26.
 - Every change is now checked by starting the real desktop app on macOS, Windows and Linux, as well as by the unit tests.
 
 ### Fixed
