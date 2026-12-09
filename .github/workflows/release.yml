@@ -1,10 +1,10 @@
 name: Release
 
-# Push a tag like v0.7.0 (matching "version" in package.json) to build the macOS and Windows
-# apps and attach them to a draft GitHub Release. Review the draft, then press Publish.
+# Start this by hand (Actions → Release → Run workflow) after setting "version" in package.json.
+# It tests the code, starts the app to check it works, builds the macOS and Windows apps and
+# attaches them to a draft GitHub Release. Review the draft, then press Publish: publishing
+# creates the version tag (v0.8.0, etc.).
 on:
-  push:
-    tags: ['v*.*.*']
   workflow_dispatch:
 
 permissions:
@@ -32,15 +32,6 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: package.json
-
-      - name: Check the tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/')
-        shell: bash
-        run: |
-          v=$(node -p "require('./package.json').version")
-          if [ "v$v" != "${GITHUB_REF_NAME}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} doesn't match package.json version $v"; exit 1
-          fi
 
       - name: Install build tools
         shell: bash
