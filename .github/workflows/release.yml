@@ -1,14 +1,19 @@
 name: Release
 
 # Start this by hand (Actions → Release → Run workflow) after setting "version" in package.json.
-# It tests the code, starts the app to check it works, builds the macOS and Windows apps and
-# attaches them to a draft GitHub Release. Review the draft, then press Publish: publishing
-# creates the version tag (v0.8.0, etc.).
+# It tests the code, starts the app to check it works, builds the macOS and Windows apps, then
+# gathers them into ONE draft GitHub Release with notes from CHANGELOG.md. Review the draft,
+# then press Publish: publishing creates the version tag (v0.8.0, etc.).
+# Running it again for the same version replaces the earlier draft. A published release is never touched.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -54,35 +59,33 @@ jobs:
           if [ "${{ runner.os }}" = "macOS" ] && [ -n "$MAC_CERT" ]; then echo "mac=1" >> "$GITHUB_OUTPUT"; fi
           if [ "${{ runner.os }}" = "Windows" ] && [ -n "$WIN_CERT" ]; then echo "win=1" >> "$GITHUB_OUTPUT"; fi
 
-      - name: Build and upload (signed)
+      - name: Build (signed)
         if: steps.sign.outputs.mac == '1' || steps.sign.outputs.win == '1'
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_LINK: ${{ runner.os == 'macOS' && secrets.MAC_CERT_P12_BASE64 || secrets.WIN_CERT_P12_BASE64 }}
           CSC_KEY_PASSWORD: ${{ runner.os == 'macOS' && secrets.MAC_CERT_PASSWORD || secrets.WIN_CERT_PASSWORD }}
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: >
-          npx electron-builder ${{ matrix.target }} --publish always
+          npx electron-builder ${{ matrix.target }} --publish never
           -c.extraMetadata.updateRepo=${{ github.repository }}
           -c.extraMetadata.homepage=https://github.com/${{ github.repository }}
           ${{ runner.os == 'macOS' && secrets.APPLE_ID != '' && '-c.mac.notarize=true' || '' }}
 
-      - name: Build and upload (unsigned)
+      - name: Build (unsigned)
         if: steps.sign.outputs.mac != '1' && steps.sign.outputs.win != '1'
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
         run: >
-          npx electron-builder ${{ matrix.target }} --publish always
+          npx electron-builder ${{ matrix.target }} --publish never
           -c.extraMetadata.updateRepo=${{ github.repository }}
           -c.extraMetadata.homepage=https://github.com/${{ github.repository }}
           ${{ runner.os == 'macOS' && '-c.mac.identity=- -c.mac.hardenedRuntime=false' || '' }}
 
-      - name: Keep a copy with the run
+      - name: Hand the apps to the release job
         uses: actions/upload-artifact@v7
         with:
           name: Emberline-${{ matrix.name }}
@@ -90,5 +93,40 @@ jobs:
             dist/*.dmg
             dist/*.zip
             dist/*.exe
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 14
+
+  # One job creates the draft release, so the two builds can't each make their own.
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Collect the built apps
+        run: gh run download "$GITHUB_RUN_ID" --dir artifacts
+
+      - name: Create the draft release
+        run: |
+          v=$(node -p "require('./package.json').version")
+          tag="v$v"
+          published=$(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.tag_name==\"$tag\" and (.draft|not)) | .id")
+          if [ -n "$published" ]; then
+            echo "::error::Emberline $v is already published. Raise \"version\" in package.json and add a CHANGELOG entry first."
+            exit 1
+          fi
+          # Replace any earlier drafts of this version (never a published release).
+          for id in $(gh api "repos/$GH_REPO/releases" --paginate --jq ".[] | select(.draft and .tag_name==\"$tag\") | .id"); do
+            gh api -X DELETE "repos/$GH_REPO/releases/$id"
+          done
+          node scripts/release-notes.js "$v" > notes.md
+          ls -la artifacts/*/
+          gh release create "$tag" --draft --target "$GITHUB_SHA" --title "Emberline $v" --notes-file notes.md artifacts/*/*
+          echo "Draft release for Emberline $v is ready to review: https://github.com/$GH_REPO/releases" >> "$GITHUB_STEP_SUMMARY"

@@ -80,7 +80,7 @@ The app itself has no runtime npm dependencies; `npm install` only fetches the E
 
 1. Update `version` in `package.json` and add an entry to `CHANGELOG.md`.
 2. Commit and push, then start the build from **Actions → Release → Run workflow**.
-3. GitHub Actions runs the tests, starts the app on each system to check it works, builds the macOS and Windows apps, and attaches the files to a **draft release**. Check it, then press **Publish**; publishing creates the version tag.
+3. GitHub Actions runs the tests, starts the app on each system to check it works, builds the macOS and Windows apps, and gathers them into one **draft release** with notes taken from `CHANGELOG.md`. Running it again for the same version replaces the draft. Check it, then press **Publish**; publishing creates the version tag.
 
 Signing is optional. To sign and notarize, add these repository secrets: `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID` (macOS) and `WIN_CERT_P12_BASE64`, `WIN_CERT_PASSWORD` (Windows).
 
