@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emberline: free laser engraving software for the AlgoLaser Pixi</title>
+<meta name="description" content="Emberline is free, open-source laser engraving software for the AlgoLaser Pixi and other GRBL diode lasers. Colour layers, photos, text, rotary, calibration and a job preview. macOS and Windows.">
+<meta property="og:title" content="Emberline: free laser engraving software for the AlgoLaser Pixi">
+<meta property="og:description" content="Open a design, say which colours engrave and which cut, and send it to the laser over Wi-Fi or USB. Free and open source, for macOS and Windows.">
+<meta property="og:image" content="https://rylanq.github.io/emberline/img/design.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.png">
+<style>
+  :root { --ink: #1b1d21; --coal: #14161a; --paper: #f6efe4; --card: #fffaf2; --line: #e3d8c6; --muted: #6b6558; --ember: #e8590c; --ember-deep: #b8430a; --glow: #ffb37a; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--ember-deep); }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+
+  header.hero { background: radial-gradient(900px 420px at 78% 108%, rgba(232, 89, 12, .38), transparent 70%), var(--coal); color: #f4ede2; padding: 28px 0 0; overflow: hidden; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; }
+  .brand img { width: 34px; height: 34px; border-radius: 8px; }
+  .brand a { margin-left: auto; color: #d9cfc0; font-weight: 500; font-size: 15px; text-decoration: none; }
+  .brand a:hover { color: #fff; text-decoration: underline; }
+  h1 { font-size: clamp(34px, 6.2vw, 62px); line-height: 1.04; letter-spacing: -.025em; margin: 56px 0 18px; max-width: 13ch; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--glow); }
+  .lede { font-size: clamp(17px, 2.2vw, 21px); color: #d6ccbd; max-width: 56ch; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  .btn { display: inline-flex; flex-direction: column; gap: 1px; padding: 12px 20px; border-radius: 12px; text-decoration: none; font-weight: 700; line-height: 1.25; border: 1px solid transparent; }
+  .btn small { font-weight: 500; font-size: 12.5px; opacity: .85; }
+  .btn.primary { background: var(--ember); color: #fff; box-shadow: 0 8px 26px rgba(232, 89, 12, .4); }
+  .btn.primary:hover { background: #f2671c; }
+  .btn.ghost { color: #f4ede2; border-color: rgba(244, 237, 226, .3); }
+  .btn.ghost:hover { border-color: #f4ede2; }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--glow); outline-offset: 3px; }
+  .meta { color: #a89f90; font-size: 14px; margin: 16px 0 0; }
+  .meta a { color: #d9cfc0; }
+  .shot { margin: 44px 0 -6px; border-radius: 14px 14px 0 0; border: 1px solid rgba(255, 255, 255, .14); border-bottom: 0; box-shadow: 0 -10px 60px rgba(0, 0, 0, .5); }
+
+  section { padding: 72px 0; }
+  h2 { font-size: clamp(26px, 3.6vw, 36px); letter-spacing: -.02em; line-height: 1.15; margin: 0 0 14px; }
+  .kicker { color: var(--ember-deep); font-weight: 700; font-size: 13px; letter-spacing: .09em; text-transform: uppercase; margin: 0 0 8px; }
+  .split { display: grid; grid-template-columns: 1fr 1.05fr; gap: 44px; align-items: center; }
+  .split p { color: #3d3a33; margin: 0 0 12px; }
+  .split img { border-radius: 12px; border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(60, 40, 10, .14); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px; }
+  .cell { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+  .cell h3 { margin: 0 0 6px; font-size: 17px; }
+  .cell p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .band { background: #efe5d5; border-block: 1px solid var(--line); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  .two h3 { margin: 0 0 6px; font-size: 18px; }
+  .two p, .two li { color: #3d3a33; font-size: 16px; }
+  .two ul { margin: 0; padding-left: 20px; }
+  .note { background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--ember); border-radius: 10px; padding: 16px 18px; margin-top: 28px; font-size: 15.5px; color: #3d3a33; }
+  .dl { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .dl .btn { background: var(--card); color: var(--ink); border-color: var(--line); }
+  .dl .btn:hover { border-color: var(--ember); }
+  .dl .btn.primary { background: var(--ember); color: #fff; border-color: transparent; box-shadow: none; }
+  footer { padding: 36px 0 56px; color: var(--muted); font-size: 14.5px; }
+  footer p { margin: 0 0 10px; max-width: 78ch; }
+  @media (max-width: 820px) {
+    .split, .two { grid-template-columns: 1fr; gap: 24px; }
+    .grid { grid-template-columns: 1fr; }
+    section { padding: 52px 0; }
+    h1 { margin-top: 40px; }
+    .btn { width: 100%; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="brand"><img src="img/icon.png" alt="" width="34" height="34"> Emberline <a href="https://github.com/RylanQ/emberline">Source on GitHub</a></div>
+    <h1>Laser engraving, <em>minus the fuss.</em></h1>
+    <p class="lede">Free software for the AlgoLaser Pixi. Open a design, say which colours engrave and which cut, pick your material, and send it to the laser over Wi-Fi or USB.</p>
+    <div class="cta" id="heroCta">
+      <a class="btn primary" id="dlMain" href="https://github.com/RylanQ/emberline/releases/latest">Download Emberline <small id="dlMainSub">for macOS and Windows</small></a>
+      <a class="btn ghost" href="#download">All downloads <small>Mac, Windows installer, portable</small></a>
+    </div>
+    <p class="meta"><span id="ver">Free and open source</span> · MIT licence · <a href="https://github.com/RylanQ/emberline/blob/main/docs/USER_GUIDE.md">User guide</a></p>
+    <img class="shot" src="img/design.png" width="1600" height="1000" alt="Emberline showing a design library on the left, three Christmas ornament designs on the work area, and colour layers on the right set to engrave black and cut red.">
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap split">
+      <div>
+        <p class="kicker">See it before you burn it</p>
+        <h2>Watch the whole job play through first</h2>
+        <p>The preview runs the job on screen in the exact order the laser will follow: what engraves first, what gets cut last, and where the head travels in between.</p>
+        <p>Drag the slider to any moment. The clock ends on the estimated time, which learns from your real jobs and gets more accurate the more you use it.</p>
+      </div>
+      <img src="img/preview.gif" width="760" height="796" loading="lazy" alt="Animation of the job preview: the laser head engraves a tree and stars, then cuts around each shape.">
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <p class="kicker">What it does</p>
+      <h2>Everything for everyday jobs, nothing you have to study</h2>
+      <div class="grid">
+        <div class="cell"><h3>Your design library</h3><p>Point it at the folder of design packs you bought and get a searchable gallery with thumbnails. Opens SVG, PDF, AI, DXF and photos.</p></div>
+        <div class="cell"><h3>Colours decide the action</h3><p>Black engraves, red cuts, or whatever you choose. Exact or nearest-colour matching, saved as presets.</p></div>
+        <div class="cell"><h3>Materials that remember</h3><p>Starting points for wood, card, dark acrylic, painted glass and anodised metal. Test grids find the right power and speed, and the app remembers them.</p></div>
+        <div class="cell"><h3>Rotary for bottles and glasses</h3><p>Supports the AlgoLaser ARR roller in Horizontal and Vertical modes, reads the mode from the laser, and keeps your start point when you stop.</p></div>
+        <div class="cell"><h3>Photos and text</h3><p>Dithered photo engraving with a true preview, and a text tool with 13 free fonts, including curved text for baubles.</p></div>
+        <div class="cell"><h3>Line it up with the laser dot</h3><p>Trace the outline at the lowest visible power and nudge the material into place before anything burns.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap two">
+      <div>
+        <p class="kicker">Honest compatibility</p>
+        <h3>Tested on the AlgoLaser Pixi 10&nbsp;W</h3>
+        <p>That is the machine Emberline was built and tested on, on both Mac and Windows, flat and with the rotary roller. It connects over Wi-Fi or USB and speaks standard GRBL, so other GRBL diode lasers may work, but they have not been tested yet. If you try one, <a href="https://github.com/RylanQ/emberline/issues">tell us how it went</a>.</p>
+      </div>
+      <div>
+        <p class="kicker">Private by design</p>
+        <h3>It stays on your computer</h3>
+        <ul>
+          <li>No accounts, no tracking, no analytics.</li>
+          <li>Only reads your design folder; never changes your files.</li>
+          <li>The only connection it makes is to your laser, plus GitHub when you ask it to check for updates.</li>
+          <li>All the code is public.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="download">
+    <div class="wrap">
+      <p class="kicker">Download</p>
+      <h2>Get Emberline <span id="ver2"></span></h2>
+      <div class="dl">
+        <a class="btn" data-asset="mac-arm64.dmg" href="https://github.com/RylanQ/emberline/releases/latest">Mac, Apple silicon <small>M1 or later · .dmg</small></a>
+        <a class="btn" data-asset="mac-x64.dmg" href="https://github.com/RylanQ/emberline/releases/latest">Mac, Intel <small>.dmg</small></a>
+        <a class="btn" data-asset="windows-setup.exe" href="https://github.com/RylanQ/emberline/releases/latest">Windows installer <small>Windows 10 or 11 · .exe</small></a>
+        <a class="btn" data-asset="windows-portable.exe" href="https://github.com/RylanQ/emberline/releases/latest">Windows portable <small>one file, no install</small></a>
+      </div>
+      <div class="note">
+        <strong>The first time you open it, your computer will warn you.</strong> Emberline is not signed with a paid Apple or Microsoft certificate. On a Mac, go to System Settings → Privacy &amp; Security and click <em>Open Anyway</em>. On Windows, click <em>More info</em> → <em>Run anyway</em>. You only do this once per version.
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><strong>Use at your own risk.</strong> Emberline is provided “as is”, without warranty of any kind. Its authors accept no liability for any damage, injury, fire or loss arising from its use. Lasers are dangerous: never leave one running unattended, use eye protection and ventilation, and always test on scrap first. Power and speed settings are starting points only.</p>
+    <p>Emberline is an independent project. It is not affiliated with, endorsed by or supported by AlgoLaser. Product names are trademarks of their owners and are used only to describe compatibility.</p>
+    <p><a href="https://github.com/RylanQ/emberline">GitHub</a> · <a href="https://github.com/RylanQ/emberline/blob/main/docs/USER_GUIDE.md">User guide</a> · <a href="https://github.com/RylanQ/emberline/blob/main/CHANGELOG.md">What's new</a> · <a href="https://github.com/RylanQ/emberline/issues">Report a problem</a></p>
+  </div>
+</footer>
+
+<script>
+// Point the buttons straight at the newest files. If this fails, they still open the releases page.
+(async () => {
+  try {
+    const r = await fetch('https://api.github.com/repos/RylanQ/emberline/releases/latest', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!r.ok) return;
+    const rel = await r.json();
+    const v = String(rel.tag_name || '').replace(/^v/, '');
+    const find = (end) => (rel.assets || []).find((a) => a.name.endsWith(end))?.browser_download_url;
+    for (const a of document.querySelectorAll('[data-asset]')) { const u = find(a.dataset.asset); if (u) a.href = u; }
+    if (v) { document.getElementById('ver').textContent = 'Version ' + v + ' · free and open source'; document.getElementById('ver2').textContent = v; }
+    const ua = navigator.userAgent, main = document.getElementById('dlMain'), sub = document.getElementById('dlMainSub');
+    if (/Windows/i.test(ua) && find('windows-setup.exe')) { main.href = find('windows-setup.exe'); sub.textContent = 'for Windows · installer'; }
+    else if (/Macintosh|Mac OS X/i.test(ua) && !/iPhone|iPad/i.test(ua)) { main.href = '#download'; sub.textContent = 'for Mac · choose Apple silicon or Intel'; }
+    const pick = /Windows/i.test(ua) ? 'windows-setup.exe' : /Macintosh/i.test(ua) ? 'mac-arm64.dmg' : null;
+    if (pick) document.querySelector('[data-asset="' + pick + '"]')?.classList.add('primary');
+  } catch { /* keep the fallback links */ }
+})();
+</script>
+</body>
+</html>

@@ -1,12 +1,28 @@
-<p align="center"><img src="build/icon.png" width="128" alt=""></p>
+<p align="center"><img src="build/icon.png" width="110" alt=""></p>
 
 <h1 align="center">Emberline</h1>
 
-<p align="center">A simple, local laser engraving app for the <b>AlgoLaser Pixi</b> and other GRBL diode lasers.<br>macOS and Windows. Free and open source.</p>
+<p align="center"><b>Free, simple laser engraving software for the AlgoLaser Pixi.</b><br>
+Open a design, say which colours engrave and which cut, and send it over Wi-Fi or USB.<br>
+macOS and Windows · open source · no account, no tracking</p>
 
----
+<p align="center">
+  <a href="https://rylanq.github.io/emberline/"><b>Website</b></a> ·
+  <a href="../../releases/latest"><b>Download</b></a> ·
+  <a href="docs/USER_GUIDE.md"><b>User guide</b></a>
+</p>
 
-Emberline is for everyday jobs: open a design, say which colours engrave and which cut, pick the material, and send it to the laser over Wi-Fi or USB.
+![Emberline with a design library on the left, ornament designs on the work area, and colour layers set to engrave black and cut red](docs/img/design.png)
+
+Emberline is for everyday jobs on a small diode laser, when you don't want to buy or learn a professional package. It was built for, and tested on, the **AlgoLaser Pixi 10 W**. It speaks standard GRBL, so other GRBL diode lasers may work too, but they haven't been tested yet: [reports are welcome](../../issues).
+
+## See the job before you burn it
+
+<img src="docs/img/preview.gif" width="520" alt="The job preview playing: the laser head engraves a tree and stars, then cuts around each shape">
+
+The preview plays the whole job in the order the laser will run it, so you can check what engraves first and what gets cut last before any material is used.
+
+## What it does
 
 - **Design library**: point it at the folder with your design packs and get a searchable list with thumbnails.
 - **Opens** SVG, PDF, AI, DXF, PNG, JPG, BMP, WebP and GIF.
