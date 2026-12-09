@@ -25,7 +25,7 @@
     "node": ">=20"
   },
   "devDependencies": {
-    "electron": "45.6.0",
+    "electron": "45.6.1",
     "electron-builder": "26.18.0"
   },
   "build": {
